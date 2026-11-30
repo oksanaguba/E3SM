@@ -1033,7 +1033,7 @@ contains
     integer,              intent(in)    :: nsubstep                     ! nsubstep = 1 .. nsplit
 
     real(kind=real_kind) :: dt_q, dt_remap
-    integer :: n0_qdp,np1_qdp,r,nstep_end,nets_in,nete_in,step_factor
+    integer :: ie,n0_qdp,np1_qdp,r,nstep_end,nets_in,nete_in,step_factor
     logical :: compute_diagnostics
 
     ! compute timesteps for tracer transport and vertical remap
