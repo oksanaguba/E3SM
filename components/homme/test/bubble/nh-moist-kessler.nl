@@ -15,7 +15,7 @@
   moisture          = 'moist'
   ne_x              = 40 !68                       ! number of elements in x-dir
   ne_y              = 4                       ! number of elements in y-dir
-  qsize             = 3                         ! num tracer fields
+  qsize             = 9                         ! num tracer fields
   nmax              = 14000                     ! total number of steps: 600s / tstep
   statefreq         = 100                       ! number of steps between screen dumps
   restartfreq       = -1                        ! don't write restart files if < 0

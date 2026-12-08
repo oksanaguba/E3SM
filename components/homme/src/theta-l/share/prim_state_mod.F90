@@ -15,7 +15,7 @@ module prim_state_mod
   use time_mod,         only: tstep, secpday, timelevel_t, TimeLevel_Qdp, time_at
   use control_mod,      only: integration, test_case,  use_moisture, &
                               qsplit, ftype, rsplit,&
-                              theta_hydrostatic_mode
+                              theta_hydrostatic_mode, forcing_p3
   use hybvcoord_mod,    only: hvcoord_t
   use global_norms_mod, only: global_integral, linf_snorm, l1_snorm, l2_snorm
   use element_mod,      only: element_t
@@ -947,7 +947,6 @@ subroutine prim_energy_halftimes(elem,hvcoord,tl,n,t_before_advance,nets,nete)
 end subroutine prim_energy_halftimes
 
 
-!this routine will only work for P3 runs!
 !switch =1 , mass before, =2 mass_after
 subroutine compute_mass(elem, n0, nq, switch)
     use kinds, only : real_kind
@@ -957,31 +956,28 @@ subroutine compute_mass(elem, n0, nq, switch)
     integer, intent(in) :: n0, nq, switch
     type (element_t)     , intent(inout) :: elem
 
-    integer :: k, ii, jj
+    integer :: k
     real (kind=real_kind),dimension(np,np) :: mass
 
     mass = 0.0
     do k=1,nlev
 
-!From Hassan: total condensed water = qc + qr + qi
-        !mass = mass + elem%state%dp3d(:,:,k,n0) + elem%state%Qdp(:,:,k,1,nq) + &
-        mass = mass +  elem%state%Qdp(:,:,k,1,nq) + &
-        elem%state%Qdp(:,:,k,2,nq)+elem%state%Qdp(:,:,k,4,nq)+elem%state%Qdp(:,:,k,6,nq)
-        !elem%state%Qdp(:,:,k,2,nq)+elem%state%Qdp(:,:,k,4,nq)+elem%state%Qdp(:,:,k,6,nq)+elem%state%Qdp(:,:,k,7,nq)
+        if (qsize >= 1) mass = mass + elem%state%Qdp(:,:,k,1,nq)
+        if (qsize >= 2) mass = mass + elem%state%Qdp(:,:,k,2,nq)
+        if (test_case == 'planar_rising_bubble' .and. forcing_p3 == 0) then
+           if (qsize >= 3) mass = mass + elem%state%Qdp(:,:,k,3,nq)
+        else
+           if (qsize >= 4) mass = mass + elem%state%Qdp(:,:,k,4,nq)
+           if (qsize >= 6) mass = mass + elem%state%Qdp(:,:,k,6,nq)
+        endif
     enddo
     if(switch == 1) elem%accum%mass_water_before_physics = mass
     if(switch == 2) elem%accum%mass_water_after_physics = mass
 
-    !add dry mass to water mass
-!WRONG in future, no water loading
-!    do k=1,nlev
-!        mass = mass + elem%state%dp3d(:,:,k,n0) - elem%state%Qdp(:,:,k,1,nq)
-!    enddo
-
-    !water loading
+    ! dp3d includes water loading and is the total column mass.
+    mass = 0.0
     do k=1,nlev
-        mass = mass + elem%state%dp3d(:,:,k,n0) - &
-        elem%state%Qdp(:,:,k,1,nq) - elem%state%Qdp(:,:,k,2,nq) - elem%state%Qdp(:,:,k,4,nq) - elem%state%Qdp(:,:,k,6,nq)
+        mass = mass + elem%state%dp3d(:,:,k,n0)
     enddo
 
     if(switch == 1) elem%accum%mass_before_physics = mass

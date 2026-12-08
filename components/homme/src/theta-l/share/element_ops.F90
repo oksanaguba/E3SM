@@ -60,7 +60,7 @@ module element_ops
   use perf_mod,       only: t_startf, t_stopf, t_barrierf, t_adj_detailf ! _EXTERNAL
   use parallel_mod,   only: abortmp
   use physical_constants, only : p0, Cp, Rgas, Rwater_vapor, Cpwater_vapor, kappa, g, dd_pi, TREF
-  use control_mod,    only: use_moisture, theta_hydrostatic_mode, hv_ref_profiles
+  use control_mod,    only: use_moisture, theta_hydrostatic_mode, hv_ref_profiles, test_case, forcing_p3
   use eos,            only: pnh_and_exner_from_eos, phi_from_eos
   implicit none
   private
@@ -398,16 +398,14 @@ recursive subroutine get_field(elem,name,field,hvcoord,nt,ntQ)
 
   integer :: k
 
-  Qv = elem%state%Q(:,:,:,1)
-!!!!!!!!!! P3 only!!!!!
-!Qdry is a mixing ration relative to “dp3d”, and thus the formula depends on if  liq and ice are included in dp3d
-  Qdry = 1 - elem%state%Q(:,:,:,1) - elem%state%Q(:,:,:,2) - elem%state%Q(:,:,:,4) - elem%state%Q(:,:,:,6)
-
   if (use_moisture) then
+     Qv = elem%state%Q(:,:,:,1)
+     if (test_case == 'planar_rising_bubble' .and. forcing_p3 == 0) then
+        Qdry = 1 - Qv - elem%state%Q(:,:,:,2) - elem%state%Q(:,:,:,3)
+     else
+        Qdry = 1 - Qv - elem%state%Q(:,:,:,2) - elem%state%Q(:,:,:,4) - elem%state%Q(:,:,:,6)
+     endif
      do k=1,nlev
-        !old
-        !R_star(:,:,k) =(Rgas + (Rwater_vapor - Rgas)*Q(:,:,k))
-        
         R_star(:,:,k) =Rgas*Qdry(:,:,k) + Rwater_vapor*Qv(:,:,k)
      enddo
   else

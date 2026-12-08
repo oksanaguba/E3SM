@@ -1280,7 +1280,7 @@ stop
   end subroutine prim_step
 
   subroutine prim_step_flexible(hybrid, elem, nets, nete, dt, tl, hvcoord, compute_diagnostics)
-    use control_mod,        only: ftype, dt_tracer_factor, dt_remap_factor, prescribed_wind
+    use control_mod,        only: ftype, dt_tracer_factor, dt_remap_factor, prescribed_wind, forcing_p3
     use hybvcoord_mod,      only: hvcoord_t
     use parallel_mod,       only: abortmp
     use prim_advance_mod,   only: prim_advance_exp, applycamforcing_dynamics
@@ -1323,7 +1323,7 @@ stop
 #else
     apply_forcing = ftype == 0 .or. ftype == 2 .or. ftype == 4
 #endif
-    if (apply_forcing) then
+    if (apply_forcing .and. forcing_p3 == 1) then
        ! Apply tracer forcings over tracer time step.
        do ie = nets,nete
           call ApplyCAMForcing_tracers(elem(ie),hvcoord,tl%n0,n0_qdp,dt_q,.false.)
@@ -1469,7 +1469,7 @@ stop
 !   ftype= 0: apply all forcing here
 !   ftype=-1: do not apply forcing
   subroutine applyCAMforcing_remap(elem,hvcoord,n0,n0qdp,dt_remap,nets,nete)
-  use control_mod,        only : ftype
+  use control_mod,        only : ftype, forcing_p3
   use hybvcoord_mod,      only : hvcoord_t
   use prim_advance_mod,   only : applycamforcing_dynamics
   implicit none
@@ -1483,26 +1483,32 @@ stop
   if (ftype==-1) then
     !do nothing
   elseif (ftype==0) then
-    do ie = nets,nete
-       call applyCAMforcing_tracers (elem(ie),hvcoord,n0,n0qdp,dt_remap,.false.)
-    enddo
+    if (forcing_p3 == 1) then
+       do ie = nets,nete
+          call applyCAMforcing_tracers (elem(ie),hvcoord,n0,n0qdp,dt_remap,.false.)
+       enddo
+    endif
     call applyCAMforcing_dynamics(elem,hvcoord,n0,dt_remap,nets,nete)
   elseif (ftype==1) then
     !do nothing
   elseif (ftype==2) then
     ! with CAM physics, tracers were adjusted in dp coupling layer
 #ifndef CAM
-    do ie = nets,nete
-       call ApplyCAMForcing_tracers (elem(ie),hvcoord,n0,n0qdp,dt_remap,.false.)
-    enddo
+    if (forcing_p3 == 1) then
+       do ie = nets,nete
+          call ApplyCAMForcing_tracers (elem(ie),hvcoord,n0,n0qdp,dt_remap,.false.)
+       enddo
+    endif
 #endif
     call ApplyCAMForcing_dynamics(elem,hvcoord,n0,dt_remap,nets,nete)
  elseif (ftype==4) then
     ! with CAM physics, tracers were adjusted in dp coupling layer
 #ifndef CAM
-    do ie = nets,nete
-       call ApplyCAMForcing_tracers (elem(ie),hvcoord,n0,n0qdp,dt_remap,.false.)
-    enddo
+    if (forcing_p3 == 1) then
+       do ie = nets,nete
+          call ApplyCAMForcing_tracers (elem(ie),hvcoord,n0,n0qdp,dt_remap,.false.)
+       enddo
+    endif
 #endif
   endif
 

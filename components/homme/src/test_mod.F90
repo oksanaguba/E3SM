@@ -100,8 +100,9 @@ subroutine set_test_initial_conditions(elem, deriv, hybrid, hvcoord, tl, nets, n
     case('planar_nonhydro_mtn_wave');
     case('planar_schar_mtn_wave');
     case('planar_rising_bubble');
+       if ((forcing_p3 == 1 .or. bubble_moist) .and. qsize /= 9) &
+          call abortmp('planar rising bubble forcing requires qsize=9')
        if (forcing_p3 == 1) then
-          if (qsize < 9) call abortmp('P3 forcing requires at least 9 tracers')
           test_with_forcing = .true.
           call micro_p3_utils_init(Cp,Rgas,Rwater_vapor,rho_liquidH20,MWliquidH20,MWDAIR,g,latvap,latice,Cl,&
                bubble_const3,DD_PI,0,hybrid%par%masterproc)

@@ -708,7 +708,7 @@ subroutine bubble_new_forcing(elem,hybrid,hvcoord,nets,nete,nt,ntQ,dt,tl)
   real(rl), dimension(np,np,nets:nete)      :: prect_mass_forint,prect_en_forint,cl_en_forint,en_leak_forint,&
                                                mass_leak_forint, mass_forint, energy_forint
 
-  if (qsize .ne. 3) call abortmp('ERROR: moist bubble test requires qsize=3')
+  if (qsize .ne. 9) call abortmp('ERROR: moist bubble forcing requires qsize=9')
 
   max_w     = -huge(rl)
   max_precl = -huge(rl)
@@ -872,6 +872,9 @@ endif
       !do not use homme rstar routine here
 
       precl(i,j,ie) = mass_prect / (dt * rhow) / g
+#ifdef MODEL_THETA_L
+      elem(ie)%accum%precip_mass(i,j) = mass_prect
+#endif
       mass_forint(i,j,ie) = mass1global/gravit/dt
       energy_forint(i,j,ie) = en1glob_cp/gravit/dt
 
@@ -906,9 +909,6 @@ endif
 
       elem(ie)%state%dp3d(i,j,:,nt) = dp_c
       elem(ie)%state%phinh_i(i,j,:,nt) = gravit*zi_c
-
-      !was used for diagnostics before
-      elem(ie)%derived%FM(i,j,1,:) = ttend(:)
 
       !dpdry_c should be conserved
       rstar = rdry * dpdry_c + rvapor * dp_c*qv_c
