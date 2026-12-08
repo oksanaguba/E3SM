@@ -298,6 +298,7 @@ module control_mod
   real (kind=real_kind), public :: bubble_moist_drh = 0.0     !bubble dRH parameter
   real (kind=real_kind), public :: bubble_rh_background = 0.0 !bubble RH parameter
   integer,               public :: bubble_prec_type = 0       !0 kessler, 1 rj
+  integer,               public :: forcing_p3 = 0              !0 bubble forcing, 1 P3 forcing
   logical,               protected :: case_planar_bubble = .FALSE.
 
   logical,               public :: bubble_rj_cpdry = .FALSE.

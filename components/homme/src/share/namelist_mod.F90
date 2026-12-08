@@ -142,6 +142,7 @@ use physical_constants, only : Sx, Sy, Lx, Ly, dx, dy, dx_ref, dy_ref
     bubble_moist_drh, &
     bubble_rh_background, &
     bubble_prec_type, &
+    forcing_p3, &
     case_planar_bubble, &
     bubble_rj_cpdry, &
     bubble_rj_cpstar_hy, &
@@ -417,6 +418,7 @@ use physical_constants, only : Sx, Sy, Lx, Ly, dx, dy, dx_ref, dy_ref
       bubble_moist_drh, &
       bubble_rh_background, &
       bubble_prec_type, &
+      forcing_p3, &
       bubble_rj_cpdry, &
       bubble_rj_cpstar_hy, &
       bubble_rj_cpstar_nh, &
@@ -594,6 +596,10 @@ use physical_constants, only : Sx, Sy, Lx, Ly, dx, dy, dx_ref, dy_ref
 #if !defined(CAM) && !defined(SCREAM)
 
        !checks before the next NL
+       if (forcing_p3 /= 0 .and. forcing_p3 /= 1) then
+          call abortmp('forcing_p3 must be 0 or 1')
+       endif
+
        !check on ne
        if (topology == "plane" .and. ne /= 0) then
           call abortmp('cannot set ne for planar topology, use ne_x and ne_y instead')
@@ -912,6 +918,7 @@ use physical_constants, only : Sx, Sy, Lx, Ly, dx, dy, dx_ref, dy_ref
     call MPI_bcast(bubble_moist_drh ,1,MPIreal_t,par%root,par%comm,ierr)
     call MPI_bcast(bubble_rh_background ,1,MPIreal_t,par%root,par%comm,ierr)
     call MPI_bcast(bubble_prec_type, 1, MPIinteger_t, par%root,par%comm,ierr)
+    call MPI_bcast(forcing_p3, 1, MPIinteger_t, par%root,par%comm,ierr)
 
     call MPI_bcast(case_planar_bubble,1,MPIlogical_t,par%root,par%comm,ierr)
 

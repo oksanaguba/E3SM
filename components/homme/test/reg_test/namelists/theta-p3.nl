@@ -56,6 +56,7 @@
   bubble_T0=300.0
   bubble_dT=2.0
   bubble_prec_type=1
+  forcing_p3=1          ! 1: P3 forcing; 0 (default): bubble forcing for moist bubbles
   bubble_moist_drh=1.5 !was 0.1
   bubble_rh_background=0.0
 
