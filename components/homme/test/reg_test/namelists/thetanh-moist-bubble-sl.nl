@@ -9,6 +9,7 @@
   vert_remap_q_alg  = 10
   moisture          = 'moist'
   qsize             = 9
+  forcing_p3        = 0
   statefreq         = 1000
   restartfreq       = -1
   runtype           = 0

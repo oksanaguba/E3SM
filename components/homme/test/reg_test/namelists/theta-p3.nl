@@ -56,7 +56,7 @@
   bubble_T0=300.0
   bubble_dT=2.0
   bubble_prec_type=1
-  forcing_p3=1          ! 1: P3; 0 (default): moist bubble forcing; both require qsize=9
+  forcing_p3=1          ! 1 (default): P3; 0: moist bubble forcing; both require qsize=9
   bubble_moist_drh=1.5 !was 0.1
   bubble_rh_background=0.0
 
