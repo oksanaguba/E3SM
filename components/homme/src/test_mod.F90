@@ -4,7 +4,7 @@
 
 module test_mod
 
-use control_mod,    only: test_case, sub_case, dt_remap_factor, runtype, bubble_moist, test_with_forcing
+use control_mod,    only: test_case, sub_case, dt_remap_factor, runtype, bubble_moist, test_with_forcing, forcing_p3
 use dimensions_mod, only: np, nlev, nlevp, qsize
 use derivative_mod, only: derivative_t, gradient_sphere
 use element_mod,    only: element_t
@@ -34,6 +34,11 @@ use dry_planar_tests,     only: planar_rising_bubble_init, planar_density_curren
 use moist_planar_tests,   only: planar_moist_rising_bubble_init, planar_moist_density_current_init, planar_moist_baroclinic_instab_init
 use moist_planar_tests,   only: planar_tropical_cyclone_init, planar_supercell_init
 use planar_transport_tests, only: test_conv_planar_advection
+
+use p3phys
+
+use physical_constants,   only: Cp,Rgas,Rwater_vapor,rho_liquidH20,MWliquidH20,MWDAIR,g,latvap,latice,Cl,&
+                                bubble_const3,DD_PI
 
 implicit none
 
@@ -94,11 +99,23 @@ subroutine set_test_initial_conditions(elem, deriv, hybrid, hvcoord, tl, nets, n
     case('planar_hydro_mtn_wave');
     case('planar_nonhydro_mtn_wave');
     case('planar_schar_mtn_wave');
-    case('planar_rising_bubble', 'planar_rising_bubble_pg2')
-           if (bubble_moist) then 
-              call dcmip2016_init();
-              test_with_forcing = .true. ;
-           endif
+    case('planar_rising_bubble');
+       if ((forcing_p3 == 1 .or. bubble_moist) .and. qsize /= 9) &
+          call abortmp('planar rising bubble forcing requires qsize=9')
+       if (forcing_p3 == 1) then
+          test_with_forcing = .true.
+          call micro_p3_utils_init(Cp,Rgas,Rwater_vapor,rho_liquidH20,MWliquidH20,MWDAIR,g,latvap,latice,Cl,&
+               bubble_const3,DD_PI,0,hybrid%par%masterproc)
+          call p3_init('.','4.1.1')
+       elseif (bubble_moist) then
+          call dcmip2016_init()
+          test_with_forcing = .true.
+       endif
+    case('planar_rising_bubble_pg2')
+       if (bubble_moist) then
+          call dcmip2016_init();
+          test_with_forcing = .true. ;
+       endif
     case('planar_density_current');
     case('planar_baroclinic_instab');
     case('planar_moist_rising_bubble');
@@ -264,10 +281,13 @@ subroutine compute_test_forcing(elem,hybrid,hvcoord,nt,ntQ,dt,nets,nete,tl)
     case('dcmip2016_test3');    call dcmip2016_test3_forcing(elem,hybrid,hvcoord,nets,nete,nt,ntQ,dt,tl)
 
     case('planar_rising_bubble');  
-            !if (bubble_moist) call dcmip2016_test1_forcing(elem,hybrid,hvcoord,nets,nete,nt,ntQ,dt,tl)
-            if (bubble_moist) call bubble_new_forcing(elem,hybrid,hvcoord,nets,nete,nt,ntQ,dt,tl)
-    case('planar_rising_bubble_pg2');  
-            if (bubble_moist) call dcmip2016_test1_pg_forcing(elem,hybrid,hvcoord,nets,nete,nt,ntQ,dt,tl)
+       if (forcing_p3 == 1) then
+          call interface_to_p3(elem,hybrid,hvcoord,nets,nete,nt,ntQ,dt,tl)
+       elseif (bubble_moist) then
+          call bubble_new_forcing(elem,hybrid,hvcoord,nets,nete,nt,ntQ,dt,tl)
+       endif
+    case('planar_rising_bubble_pg2');
+       if (bubble_moist) call dcmip2016_test1_pg_forcing(elem,hybrid,hvcoord,nets,nete,nt,ntQ,dt,tl)
 
     case('held_suarez0');
        do ie=nets,nete

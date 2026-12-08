@@ -110,7 +110,21 @@ use physical_constants, only : Sx, Sy, Lx, Ly, dx, dy, dx_ref, dy_ref
     vert_remap_u_alg, &
     se_fv_phys_remap_alg, &
     internal_diagnostics_level, &
-    timestep_make_subcycle_parameters_consistent
+    timestep_make_subcycle_parameters_consistent, &
+    do_predict_nc, &
+    do_subgrid_clouds, &
+    do_prescribed_CCN, &
+    precip_off, &
+    micro_nccons, &
+    p3_autocon_coeff, &
+    p3_accret_coeff, &
+    p3_qc_autocon_expon, &
+    p3_nc_autocon_expon, &
+    p3_qc_accret_expon, &
+    p3_wbf_coeff, &
+    p3_mincdnc, &
+    p3_max_mean_rain_size,  &
+    p3_embryonic_rain_size
 
 !PLANAR setup
 #if !defined(CAM) && !defined(SCREAM)
@@ -128,6 +142,7 @@ use physical_constants, only : Sx, Sy, Lx, Ly, dx, dy, dx_ref, dy_ref
     bubble_moist_drh, &
     bubble_rh_background, &
     bubble_prec_type, &
+    forcing_p3, &
     case_planar_bubble, &
     bubble_rj_cpdry, &
     bubble_rj_cpstar_hy, &
@@ -344,7 +359,21 @@ use physical_constants, only : Sx, Sy, Lx, Ly, dx, dy, dx_ref, dy_ref
       vert_remap_q_alg, &
       vert_remap_u_alg, &
       se_fv_phys_remap_alg, &
-      internal_diagnostics_level
+      internal_diagnostics_level, &
+      do_predict_nc, &
+      do_subgrid_clouds, &
+      do_prescribed_CCN, &
+      precip_off, &
+      micro_nccons, &
+      p3_autocon_coeff, &
+      p3_accret_coeff, &
+      p3_qc_autocon_expon, &
+      p3_nc_autocon_expon, &
+      p3_qc_accret_expon, &
+      p3_wbf_coeff, &
+      p3_mincdnc, &
+      p3_max_mean_rain_size,  &
+      p3_embryonic_rain_size
 
 
 #if defined(CAM) || defined(SCREAM)
@@ -389,6 +418,7 @@ use physical_constants, only : Sx, Sy, Lx, Ly, dx, dy, dx_ref, dy_ref
       bubble_moist_drh, &
       bubble_rh_background, &
       bubble_prec_type, &
+      forcing_p3, &
       bubble_rj_cpdry, &
       bubble_rj_cpstar_hy, &
       bubble_rj_cpstar_nh, &
@@ -490,7 +520,6 @@ use physical_constants, only : Sx, Sy, Lx, Ly, dx, dy, dx_ref, dy_ref
     theta_hydrostatic_mode = .false.   ! default NH
 #endif
 
-
     ! =======================
     ! Read namelist variables
     ! =======================
@@ -567,6 +596,10 @@ use physical_constants, only : Sx, Sy, Lx, Ly, dx, dy, dx_ref, dy_ref
 #if !defined(CAM) && !defined(SCREAM)
 
        !checks before the next NL
+       if (forcing_p3 /= 0 .and. forcing_p3 /= 1) then
+          call abortmp('forcing_p3 must be 0 or 1')
+       endif
+
        !check on ne
        if (topology == "plane" .and. ne /= 0) then
           call abortmp('cannot set ne for planar topology, use ne_x and ne_y instead')
@@ -822,6 +855,21 @@ use physical_constants, only : Sx, Sy, Lx, Ly, dx, dy, dx_ref, dy_ref
     call MPI_bcast(nu_top,          1, MPIreal_t   , par%root,par%comm,ierr)
     call MPI_bcast(tom_sponge_start,1, MPIreal_t   , par%root,par%comm,ierr)
 
+    call MPI_bcast(do_predict_nc,         1, MPIlogical_t, par%root,par%comm,ierr)
+    call MPI_bcast(do_subgrid_clouds,     1, MPIlogical_t, par%root,par%comm,ierr)
+    call MPI_bcast(do_prescribed_CCN,     1, MPIlogical_t, par%root,par%comm,ierr)
+    call MPI_bcast(precip_off,            1, MPIlogical_t, par%root,par%comm,ierr)
+    call MPI_bcast(micro_nccons,          1, MPIreal_t   , par%root,par%comm,ierr)
+    call MPI_bcast(p3_autocon_coeff,      1, MPIreal_t   , par%root,par%comm,ierr)
+    call MPI_bcast(p3_accret_coeff,       1, MPIreal_t   , par%root,par%comm,ierr)
+    call MPI_bcast(p3_qc_autocon_expon,   1, MPIreal_t   , par%root,par%comm,ierr)
+    call MPI_bcast(p3_nc_autocon_expon,   1, MPIreal_t   , par%root,par%comm,ierr)
+    call MPI_bcast(p3_qc_accret_expon,    1, MPIreal_t   , par%root,par%comm,ierr)
+    call MPI_bcast(p3_wbf_coeff,          1, MPIreal_t   , par%root,par%comm,ierr)
+    call MPI_bcast(p3_mincdnc,            1, MPIreal_t   , par%root,par%comm,ierr)
+    call MPI_bcast(p3_max_mean_rain_size, 1, MPIreal_t   , par%root,par%comm,ierr)
+    call MPI_bcast(p3_embryonic_rain_size,1, MPIreal_t   , par%root,par%comm,ierr)
+
     call MPI_bcast(dcmip16_mu,      1, MPIreal_t   , par%root,par%comm,ierr)
     call MPI_bcast(dcmip16_mu_s,    1, MPIreal_t   , par%root,par%comm,ierr)
     call MPI_bcast(dcmip16_mu_q,    1, MPIreal_t   , par%root,par%comm,ierr)
@@ -870,6 +918,7 @@ use physical_constants, only : Sx, Sy, Lx, Ly, dx, dy, dx_ref, dy_ref
     call MPI_bcast(bubble_moist_drh ,1,MPIreal_t,par%root,par%comm,ierr)
     call MPI_bcast(bubble_rh_background ,1,MPIreal_t,par%root,par%comm,ierr)
     call MPI_bcast(bubble_prec_type, 1, MPIinteger_t, par%root,par%comm,ierr)
+    call MPI_bcast(forcing_p3, 1, MPIinteger_t, par%root,par%comm,ierr)
 
     call MPI_bcast(case_planar_bubble,1,MPIlogical_t,par%root,par%comm,ierr)
 

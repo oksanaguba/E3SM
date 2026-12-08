@@ -16,6 +16,7 @@
   ne_x              = 6                       ! number of elements in x-dir
   ne_y              = 4     !2 does nto work?                     ! number of elements in y-dir
   qsize             = 0                         ! num tracer fields
+  forcing_p3        = 0
   nmax              = 1000                       ! total number of steps: 600s / tstep
   statefreq         = 200                        ! number of steps between screen dumps
   restartfreq       = -1                        ! don't write restart files if < 0

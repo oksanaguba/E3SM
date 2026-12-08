@@ -8,7 +8,8 @@
   theta_advect_form = 1
   vert_remap_q_alg  = 10
   moisture          = 'moist'
-  qsize             = 3
+  qsize             = 9
+  forcing_p3        = 0
   statefreq         = 1000
   restartfreq       = -1
   runtype           = 0
